@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Pixel Studio for Games</title>
+<meta name="claude:search" content="A phone pixel art and sprite animation app for making game art. Draw on a small canvas, add frames, preview the animation, and export PNG, GIF, sprite sheets or a zip with a Defold atlas. A Piskel-like sprite editor.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pixel Studio"><meta name="theme-color" content="#15161c">
+<link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.webmanifest">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{height:100%;overflow:hidden;background:#15161c;color:#eee;font:14px system-ui,sans-serif}
+body{display:flex;flex-direction:column;height:100dvh}
+button,select,input{font:inherit;color:inherit;background:#2a2c38;border:1px solid #3b3e4e;border-radius:8px;min-height:36px;padding:0 10px}
+button.on{background:#4f7cff;border-color:#4f7cff}
+button:disabled{opacity:.35}
+.row{display:flex;gap:6px;padding:4px 8px;align-items:center;flex:none}
+.row.fill>button{flex:1;padding:0 2px;white-space:nowrap}#add{flex:1.3!important}
+.scroll{overflow-x:auto}.scroll>*{flex:none}
+#anim{max-width:104px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#name{flex:1;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#preview,.thumb canvas,#list canvas{image-rendering:pixelated;background:repeating-conic-gradient(#555 0 25%,#666 0 50%) 0 0/8px 8px}
+#preview{width:52px;height:52px;border-radius:6px;object-fit:contain;flex:none}
+#frames{min-width:0;flex:1}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button{touch-action:manipulation}
+#ctx{position:absolute;left:0;right:0;top:0;z-index:2;display:none;background:#15161ce6}
+.lrow{display:flex;gap:6px}.lrow>button{flex:1;min-width:0}.lrow>button.name{flex:2;overflow:hidden;text-overflow:ellipsis}
+.thumb{border:2px solid #3b3e4e;border-radius:6px;padding:1px;min-height:0;background:none}
+.thumb.on{border-color:#4f7cff;background:none}
+.thumb canvas{display:block;width:46px;height:46px;object-fit:contain}
+#stage{flex:1;min-height:150px;position:relative;touch-action:none}
+#view{position:absolute;inset:0;width:100%;height:100%}
+#drawbtn{position:absolute;right:10px;bottom:10px;width:72px;height:72px;border-radius:50%;background:#4f7cff;touch-action:none;display:none}
+#drawbtn.on{background:#88a6ff}
+.sw{width:34px;height:34px;min-height:0;padding:0;border:2px solid #3b3e4e}
+.sw.on{border-color:#fff;box-shadow:0 0 0 2px #4f7cff}
+#picker{width:44px;padding:2px}
+#sheet{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;z-index:5}
+#panel{background:#1f2029;width:100%;max-height:85%;overflow:auto;border-radius:16px 16px 0 0;padding:14px 14px 28px;display:flex;flex-direction:column;gap:10px}
+#panel h2{font-size:17px}#panel p{color:#aaa}
+#panel input,#panel select{width:100%;user-select:text;-webkit-user-select:text;font-size:16px}
+#list{display:flex;flex-direction:column;gap:6px}
+#list button{display:flex;gap:10px;align-items:center;padding:6px;text-align:left}
+#list canvas{width:40px;height:40px;object-fit:contain}
+#palette #picker{position:sticky;left:0;z-index:2;box-shadow:-10px 0 0 #15161c,6px 0 0 #15161c}#palbtn{position:sticky;z-index:2;box-shadow:-8px 0 0 #15161c,6px 0 0 #15161c;flex:none;min-height:34px;height:34px;padding:0 8px;font-size:13px}.pal{flex:none;display:flex;flex-direction:column;align-items:stretch;gap:6px;text-align:left;padding:8px 10px}.pal.on{border-color:#4f7cff;box-shadow:0 0 0 2px #4f7cff}.strip{display:flex;height:18px;border-radius:4px;overflow:hidden}.strip i{flex:1}#panel h3{font-size:14px;color:#aaa;margin-top:4px}
+.grid{display:flex;flex-wrap:wrap;gap:8px;flex:none}.chip{display:inline-block;width:18px;height:18px;border-radius:4px;border:1px solid #fff8;vertical-align:middle}.look{align-self:center;flex:none;width:140px;height:140px;object-fit:contain;image-rendering:pixelated;background:repeating-conic-gradient(#555 0 25%,#666 0 50%) 0 0/16px 16px}#panel label{display:flex;gap:10px;align-items:center}#panel label input{flex:1;min-width:0}
+#toast{pointer-events:none;position:fixed;left:50%;top:56px;transform:translateX(-50%);background:#000d;padding:8px 14px;border-radius:8px;display:none;z-index:9;text-align:center;width:max-content;max-width:90%}
+#preview{cursor:pointer}
+#full{position:fixed;inset:0;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:8;color:#888}
+#big{width:min(94vw,84dvh);height:min(94vw,84dvh);object-fit:contain;image-rendering:pixelated;background:repeating-conic-gradient(#555 0 25%,#666 0 50%) 0 0/24px 24px}
+@media (orientation:landscape) and (max-height:600px){
+body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);grid-template-rows:repeat(7,auto) 1fr;align-content:start}
+body>.row{grid-column:2;min-width:0;padding-top:3px;padding-bottom:3px!important}
+#stage{grid-column:1;grid-row:1/-1;min-height:0}
+}
+canvas,.thumb{-webkit-touch-callout:none}
+</style></head><body>
+<div class="row">
+ <button id="name" aria-label="My sprites"></button><button id="anim" aria-label="Animations"></button>
+ <button id="new">New</button><button id="export">Export</button>
+</div>
+<div class="row"><canvas id="preview"></canvas><div id="frames" class="row scroll"></div></div>
+<div class="row fill">
+ <button id="add">+ Frame</button><button id="dup">Copy</button><button id="del">Delete</button><button id="onion">Onion</button><button id="speed" aria-label="Animation speed">8 fps</button>
+</div>
+<div id="stage"><canvas id="view"></canvas><div id="ctx" class="row scroll"></div><button id="drawbtn">Draw</button></div>
+<div class="row scroll" id="palette"></div>
+<div class="row fill">
+ <button data-tool="pen" class="on">Pencil</button><button data-tool="erase">Eraser</button><button data-tool="fill">Fill</button><button data-tool="pick">Pick</button>
+</div>
+<div class="row fill">
+ <button data-tool="line">Line</button><button data-tool="box">Box</button><button data-tool="oval">Circle</button><button data-tool="select">Select</button><button id="more">More</button>
+</div>
+<div class="row fill" style="padding-bottom:10px">
+ <button id="undo">Undo</button><button id="redo">Redo</button><button id="mirror">Mirror</button><button id="cursor">Cursor</button><button id="fit">Fit</button><button id="layers">Layers</button>
+</div>
+<div id="sheet"><div id="panel"></div></div>
+<div id="full" role="button" aria-label="Close full screen"><canvas id="big"></canvas><span>Tap to close</span></div><div id="toast"></div>
+<input type="file" id="file" accept=".json,application/json" hidden><input type="file" id="photofile" accept="image/*" hidden><input type="file" id="importfile" accept="image/*" hidden>
+<script>
+const $=id=>document.getElementById(id);
+const COLORS=['#000000','#1d2b53','#7e2553','#008751','#ab5236','#5f574f','#c2c3c7','#fff1e8','#ff004d','#ffa300','#ffec27','#00e436','#29adff','#83769c','#ff77a8','#ffccaa','#ffffff'];
+let data,S,tool='pen',color=COLORS[8],onion=false,useCursor=false,mirror=0,undoS=[],redoS=[];
+let zoom=8,panX=0,panY=0,cur={x:0,y:0},drawing=null,held=false;
+let sel=null,float_=null,clip=null,movingRef=false,filled={box:false,oval:false};
+
+/* a sprite has layers (bottom first) and animations; a frame holds one picture per layer.
+   Pictures and frames are never changed in place: copy first, so undo stays correct. */
+const blank=(w,h)=>new Uint8ClampedArray(w*h*4);
+const makeAnim=(name,frames)=>({name,fps:8,i:0,frames});
+const makeSprite=(name,w,h)=>({name,w,h,a:0,l:0,layers:[{name:'main'}],anims:[makeAnim('main',[[blank(w,h)]])]});
+const A=()=>S.anims[S.a];
+const frame=()=>A().frames[A().i];
+const cel=()=>frame()[S.l];
+function editCel(){const a=A(),f=a.frames[a.i].slice();f[S.l]=f[S.l].slice();a.frames[a.i]=f;return f[S.l]}
+/* what a frame looks like with its visible layers stacked */
+function flat(f,s=S){const out=blank(s.w,s.h);f.forEach((c,l)=>{if(s.layers[l].hide)return;for(let p=0;p<c.length;p+=4)if(c[p+3]){out[p]=c[p];out[p+1]=c[p+1];out[p+2]=c[p+2];out[p+3]=255}});return out}
+function blocked(){const l=S.layers[S.l];if(!l.hide&&!l.lock)return false;toast('Layer "'+l.name+'" is '+(l.hide?'hidden':'locked')+'. Open Layers to change that.',3500);return true}
+
+/* ---- storage ---- */
+let db=null,saveT=null,warned=false;
+function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open('pixelgames',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+function load(key){return new Promise((res,rej)=>{const r=db.transaction('s').objectStore('s').get(key);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+function noSave(){if(!warned){warned=true;toast('This browser is not saving. Use Export > Back up.',6000)}}
+function saveNow(){clearTimeout(saveT);saveT=null;if(!data)return;if(!db)return noSave();
+ try{const t=db.transaction('s','readwrite');t.objectStore('s').put(data,'data2');t.onerror=t.onabort=noSave}catch(e){noSave()}}
+function save(){clearTimeout(saveT);saveT=setTimeout(saveNow,250)}
+addEventListener('pagehide',saveNow);document.addEventListener('visibilitychange',()=>document.hidden&&saveNow());
+/* art saved by the first version had one animation and no layers. The old record is left alone. */
+const upgrade=s=>s.anims?s:{name:s.name,w:s.w,h:s.h,a:0,l:0,layers:[{name:'main'}],anims:[{name:'main',fps:s.fps||8,i:Math.min(s.i||0,s.frames.length-1),frames:s.frames.map(f=>[f])}]};
+
+/* ---- history: the whole sprite's structure, so layers, animations and resizing undo too ---- */
+const snap=()=>({a:S.a,l:S.l,w:S.w,h:S.h,layers:S.layers.map(l=>({...l})),anims:S.anims.map(a=>({...a,frames:a.frames.slice()}))});
+const dropSel=()=>{sel=null;float_=null};
+function remember(){undoS.push(snap());if(undoS.length>60)undoS.shift();redoS=[]}
+function restore(from,to){if(drawing||!from.length)return;to.push(snap());const old=S.w+'x'+S.h,ow=S.w,oh=S.h;Object.assign(S,from.pop());const shift=(n,o)=>n>o?Math.floor((n-o)/2):-Math.floor((o-n)/2);if(S.ref){S.ref.x+=shift(S.w,ow);S.ref.y+=shift(S.h,oh)}dropSel();refresh();if(old!==S.w+'x'+S.h)fit();save()}
+/* one undoable change to the sprite */
+function edit(fn){if(drawing)return;remember();dropSel();fn();refresh();save()}
+
+/* ---- drawing ---- */
+const rgb=h=>[1,3,5].map(k=>parseInt(h.slice(k,k+2),16));
+const inside=(x,y)=>x>=0&&y>=0&&x<S.w&&y<S.h;
+/* mirror: 0 off, 1 left-right, 2 up-down, 3 both */
+const copies=(x,y)=>{const a=[[x,y]];if(mirror&1)a.push([S.w-1-x,y]);if(mirror&2)a.push(...a.map(([p,q])=>[p,S.h-1-q]));return a};
+function put(x,y){for(const[a,b]of copies(x,y))dot(a,b)}
+function dot(x,y){if(tile&&near(x,y)){x=wrap(x,S.w);y=wrap(y,S.h)}if(!inside(x,y))return;const p=(y*S.w+x)*4,f=cel();
+ if(tool==='erase')f.fill(0,p,p+4);else f.set([...rgb(color),255],p)}
+function line(a,b,c,d){const dx=Math.abs(c-a),dy=-Math.abs(d-b),sx=a<c?1:-1,sy=b<d?1:-1;let e=dx+dy;
+ for(;;){put(a,b);if(a===c&&b===d)break;const t=2*e;if(t>=dy){e+=dy;a+=sx}if(t<=dx){e+=dx;b+=sy}}}
+function box(a,b,c,d,full){const x0=Math.min(a,c),x1=Math.max(a,c),y0=Math.min(b,d),y1=Math.max(b,d);
+ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(full||x===x0||x===x1||y===y0||y===y1)put(x,y)}
+function oval(a,b,c,d,full){const x0=Math.min(a,c),x1=Math.max(a,c),y0=Math.min(b,d),y1=Math.max(b,d),rx=(x1-x0+1)/2,ry=(y1-y0+1)/2;
+ const in_=(x,y)=>((x+.5-x0-rx)/rx)**2+((y+.5-y0-ry)/ry)**2<=1.0001;
+ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(in_(x,y)&&(full||!(in_(x-1,y)&&in_(x+1,y)&&in_(x,y-1)&&in_(x,y+1))))put(x,y)}
+function flood(x,y){const f=cel(),u=new Uint32Array(f.buffer),target=u[y*S.w+x];
+ const n=new Uint32Array(new Uint8ClampedArray([...rgb(color),255]).buffer)[0];if(n===target)return;
+ const st=[[x,y]];while(st.length){let[a,b]=st.pop();if(tile){a=wrap(a,S.w);b=wrap(b,S.h)}if(!inside(a,b)||u[b*S.w+a]!==target)continue;u[b*S.w+a]=n;st.push([a+1,b],[a-1,b],[a,b+1],[a,b-1])}}
+
+/* ---- selection: the picked-up pixels float over what was left behind ---- */
+function cut(c,r){const out=blank(r.w,r.h);for(let y=0;y<r.h;y++)for(let x=0;x<r.w;x++){const X=r.x+x,Y=r.y+y;if(inside(X,Y))out.set(c.subarray((Y*S.w+X)*4,(Y*S.w+X)*4+4),(y*r.w+x)*4)}return out}
+function stamp(c,buf,r){for(let y=0;y<r.h;y++)for(let x=0;x<r.w;x++){const q=(y*r.w+x)*4,X=r.x+x,Y=r.y+y;if(buf[q+3]&&inside(X,Y))c.set(buf.subarray(q,q+4),(Y*S.w+X)*4)}}
+function lift(){if(float_)return;const buf=cut(cel(),sel),base=cel().slice();
+ for(let y=sel.y;y<sel.y+sel.h;y++)for(let x=sel.x;x<sel.x+sel.w;x++)if(inside(x,y))base.fill(0,(y*S.w+x)*4,(y*S.w+x)*4+4);float_={base,buf}}
+function settle(){const c=editCel();c.set(float_.base);stamp(c,float_.buf,sel)}
+const changeSel=fn=>{if(!sel||blocked())return;remember();lift();fn();settle();refresh();save()};
+function flip(vertical){changeSel(()=>{const{w,h}=sel,out=blank(w,h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const X=vertical?x:w-1-x,Y=vertical?h-1-y:y;out.set(float_.buf.subarray((y*w+x)*4,(y*w+x)*4+4),(Y*w+X)*4)}float_.buf=out})}
+function rotate(){changeSel(()=>{const{w,h}=sel,out=blank(h,w);for(let y=0;y<h;y++)for(let x=0;x<w;x++)out.set(float_.buf.subarray((y*w+x)*4,(y*w+x)*4+4),(x*h+h-1-y)*4);
+ float_.buf=out;sel={x:sel.x+Math.floor((w-h)/2),y:sel.y+Math.floor((h-w)/2),w:h,h:w}})}
+/* stamp a copy where it is and carry on with a second one, one pixel over */
+function duplicate(){changeSel(()=>{settle();float_.base=cel().slice();sel={...sel,x:sel.x+1,y:sel.y+1}})}
+function erase(){changeSel(()=>{float_.buf=blank(sel.w,sel.h)});dropSel();refresh()}
+function paste(){if(!clip||blocked())return;remember();dropSel();sel={x:Math.floor((S.w-clip.w)/2),y:Math.floor((S.h-clip.h)/2),w:clip.w,h:clip.h};float_={base:cel().slice(),buf:clip.buf.slice()};settle();refresh();save()}
+
+/* ---- one drag, whatever the tool ---- */
+function begin(x,y){
+ if(movingRef&&S.ref){drawing={type:'ref',x,y,rx:S.ref.x,ry:S.ref.y};return}
+ if(tool==='pick'){if(tile&&near(x,y)){x=wrap(x,S.w);y=wrap(y,S.h)}if(inside(x,y)){const p=(y*S.w+x)*4;let f=flat(frame());if(!f[p+3]&&S.ref)f=refPixels();if(f[p+3]){setColor('#'+[0,1,2].map(k=>f[p+k].toString(16).padStart(2,'0')).join(''));setTool('pen')}}return}
+ if(tool==='fill'&&!(tile?near(x,y):inside(x,y)))return;
+ if(blocked())return;
+ const before={undo:undoS.slice(),redo:redoS,state:snap(),sel,float_:float_&&{...float_}};
+ if(tool==='select'){
+  if(sel&&x>=sel.x&&y>=sel.y&&x<sel.x+sel.w&&y<sel.y+sel.h){remember();lift();drawing={type:'move',x,y,sx:sel.x,sy:sel.y,before,moved:false}}
+  else{dropSel();const cx=Math.min(S.w-1,Math.max(0,x)),cy=Math.min(S.h-1,Math.max(0,y));drawing={type:'area',x:cx,y:cy,before};sel={x:cx,y:cy,w:1,h:1}}
+  render();context();return}
+ remember();dropSel();const base=cel();editCel();drawing={type:tool,x,y,x0:x,y0:y,base,before};
+ if(tool==='fill')copies(tile?wrap(x,S.w):x,tile?wrap(y,S.h):y).forEach(([a,b])=>flood(a,b));else put(x,y);render()}
+function move(x,y){const d=drawing;if(!d||d.type==='fill')return;
+ if(d.type==='ref'){S.ref.x=d.rx+x-d.x;S.ref.y=d.ry+y-d.y}
+ else if(d.type==='pen'||d.type==='erase'){line(d.x,d.y,x,y);d.x=x;d.y=y}
+ else if(d.type==='area'){const cx=Math.min(S.w-1,Math.max(0,x)),cy=Math.min(S.h-1,Math.max(0,y));sel={x:Math.min(d.x,cx),y:Math.min(d.y,cy),w:Math.abs(cx-d.x)+1,h:Math.abs(cy-d.y)+1}}
+ else if(d.type==='move'){const nx=d.sx+x-d.x,ny=d.sy+y-d.y;if(nx===sel.x&&ny===sel.y)return;d.moved=true;sel={...sel,x:nx,y:ny};settle()}
+ else{cel().set(d.base);if(d.type==='line')line(d.x0,d.y0,x,y);else(d.type==='box'?box:oval)(d.x0,d.y0,x,y,filled[d.type])}
+ render()}
+function end(){const d=drawing;if(!d)return;drawing=null;
+ if(d.type==='move'&&!d.moved){undoS=d.before.undo;redoS=d.before.redo}
+ refresh();save()}
+function cancel(){const d=drawing;if(!d)return;drawing=null;
+ if(d.type==='ref'){S.ref.x=d.rx;S.ref.y=d.ry}
+ else{Object.assign(S,d.before.state);undoS=d.before.undo;redoS=d.before.redo;sel=d.before.sel;float_=d.before.float_}
+ render();context()}
+
+/* ---- trace photo: a guide under the art, never exported ---- */
+const refImages=new Map();
+function refImage(src){let i=refImages.get(src);if(!i){i=new Image();i.onload=()=>render();i.src=src;refImages.set(src,i)}return i}
+function refPixels(){const c=document.createElement('canvas');c.width=S.w;c.height=S.h;const x=c.getContext('2d'),r=S.ref,i=refImage(r.src);if(i.naturalWidth)x.drawImage(i,r.x,r.y,r.w,r.h);return x.getImageData(0,0,S.w,S.h).data}
+function scaleRef(k){const r=S.ref,w=Math.min(2000,Math.max(2,r.w*k)),h=r.h*w/r.w;r.x-=(w-r.w)/2;r.y-=(h-r.h)/2;r.w=w;r.h=h;render();save()}
+$('photofile').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;close();const url=URL.createObjectURL(file),i=new Image();
+ try{await new Promise((ok,no)=>{i.onload=ok;i.onerror=no;i.src=url});
+  const k=Math.min(1,768/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(i.naturalWidth*k));c.height=Math.max(1,Math.round(i.naturalHeight*k));
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);
+  const f=Math.min(S.w/c.width,S.h/c.height),w=c.width*f,h=c.height*f;
+  S.ref={src:c.toDataURL('image/jpeg',.85),x:(S.w-w)/2,y:(S.h-h)/2,w,h,op:.5};render();save();toast('Photo added. Draw right over it.')}
+ catch(err){toast('Could not open that picture',4000)}
+ finally{URL.revokeObjectURL(url)}};
+function cleanRef(r){const n=['x','y','w','h'].map(k=>+r?.[k]);
+ return r&&/^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(r.src)&&n.every(Number.isFinite)?{src:r.src,x:n[0],y:n[1],w:n[2],h:n[3],op:Math.min(1,Math.max(.1,+r.op||.5))}:null}
+
+/* ---- view ---- */
+const view=$('view'),vc=view.getContext('2d'),tmp=document.createElement('canvas');
+function toCanvas(f,w=S.w,h=S.h,c=document.createElement('canvas')){/* f is one flat picture */c.width=w;c.height=h;c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(f),w,h),0,0);return c}
+function fit(){const r=$('stage').getBoundingClientRect();zoom=Math.max(1,Math.min(r.width/S.w,(r.height-46)/S.h)*(tile?.45:.96));panX=(r.width-S.w*zoom)/2;panY=46+(r.height-46-S.h*zoom)/2;render()}
+function render(){
+ const r=$('stage').getBoundingClientRect(),d=devicePixelRatio||1;
+ if(view.width!==Math.round(r.width*d)||view.height!==Math.round(r.height*d)){view.width=Math.round(r.width*d);view.height=Math.round(r.height*d)}
+ vc.setTransform(d,0,0,d,0,0);vc.clearRect(0,0,r.width,r.height);vc.imageSmoothingEnabled=false;
+ const W=S.w*zoom,H=S.h*zoom;
+ if(tile){const pic=toCanvas(flat(frame()),S.w,S.h,tmp);for(let j=-1;j<2;j++)for(let i=-1;i<2;i++)if(i||j){const X=panX+i*W,Y=panY+j*H;vc.fillStyle='#5a5c66';vc.fillRect(X,Y,W,H);vc.drawImage(pic,X,Y,W,H)}}
+ vc.save();vc.beginPath();vc.rect(panX,panY,W,H);vc.clip();
+ vc.fillStyle='#5a5c66';vc.fillRect(panX,panY,W,H);vc.fillStyle='#6b6d78';
+ const c=Math.max(8,zoom);for(let y=0;y*c<H;y++)for(let x=y%2;x*c<W;x+=2)vc.fillRect(panX+x*c,panY+y*c,c,c);
+ if(S.ref){const r=S.ref,i=refImage(r.src);if(i.naturalWidth){vc.globalAlpha=r.op;vc.imageSmoothingEnabled=true;vc.drawImage(i,panX+r.x*zoom,panY+r.y*zoom,r.w*zoom,r.h*zoom);vc.imageSmoothingEnabled=false;vc.globalAlpha=1}}
+ if(onion&&A().i>0){vc.globalAlpha=.3;vc.drawImage(toCanvas(flat(A().frames[A().i-1]),S.w,S.h,tmp),panX,panY,W,H);vc.globalAlpha=1}
+ vc.drawImage(toCanvas(flat(frame()),S.w,S.h,tmp),panX,panY,W,H);vc.restore();
+ if(zoom>=7){vc.strokeStyle='#0003';vc.lineWidth=1;vc.beginPath();
+  for(let x=0;x<=S.w;x++){vc.moveTo(panX+x*zoom,panY);vc.lineTo(panX+x*zoom,panY+H)}
+  for(let y=0;y<=S.h;y++){vc.moveTo(panX,panY+y*zoom);vc.lineTo(panX+W,panY+y*zoom)}vc.stroke()}
+ if(tile){vc.strokeStyle='#fff6';vc.lineWidth=1;vc.strokeRect(panX,panY,W,H)}
+ if(mirror){vc.strokeStyle='#29adff';vc.lineWidth=2;vc.beginPath();if(mirror&1){vc.moveTo(panX+W/2,panY);vc.lineTo(panX+W/2,panY+H)}if(mirror&2){vc.moveTo(panX,panY+H/2);vc.lineTo(panX+W,panY+H/2)}vc.stroke()}
+ if(sel){vc.lineWidth=2;for(const[c,o]of[['#000',0],['#fff',5]]){vc.strokeStyle=c;vc.setLineDash([5,5]);vc.lineDashOffset=o;vc.strokeRect(panX+sel.x*zoom,panY+sel.y*zoom,sel.w*zoom,sel.h*zoom)}vc.setLineDash([])}
+ if(useCursor){const x=panX+Math.floor(cur.x)*zoom,y=panY+Math.floor(cur.y)*zoom;
+  vc.lineWidth=3;vc.strokeStyle='#000';vc.strokeRect(x,y,zoom,zoom);vc.lineWidth=1;vc.strokeStyle='#fff';vc.strokeRect(x,y,zoom,zoom)}
+}
+/* tap a frame to choose it; press and hold, then drag, to move it */
+let frameDrag=null;
+function thumbs(){const strip=$('frames'),sl=strip.scrollLeft,a=A();strip.textContent='';
+ a.frames.forEach((f,i)=>{const b=document.createElement('button');b.className='thumb'+(i===a.i?' on':'');b.setAttribute('aria-label','Frame '+(i+1));b.append(toCanvas(flat(f)));b.dataset.i=i;
+  b.onclick=()=>{if(drawing||frameDrag)return;a.i=i;dropSel();refresh();save()};
+  b.onpointerdown=e=>{const x=e.clientX,y=e.clientY;const d={i,timer:setTimeout(()=>{d.on=true;d.redo=redoS;remember();dropSel();b.style.opacity=.5;b.setPointerCapture(e.pointerId)},350),b,x,y};frameDrag=null;pending=d};
+  strip.append(b)});
+ strip.scrollLeft=sl;strip.children[a.i].scrollIntoView({block:'nearest',inline:'nearest'})}
+let pending=null;
+addEventListener('pointermove',e=>{const d=pending;if(!d)return;
+ if(!d.on){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>8){clearTimeout(d.timer);pending=null}return}
+ const box_=$('frames').getBoundingClientRect();if(e.clientX<box_.left+30)$('frames').scrollLeft-=12;else if(e.clientX>box_.right-30)$('frames').scrollLeft+=12;
+ const over=document.elementFromPoint(e.clientX,e.clientY)?.closest('.thumb');if(!over||over===d.b)return;
+ const strip=$('frames'),from=[...strip.children].indexOf(d.b),to=[...strip.children].indexOf(over);if(to<0)return;
+ strip.insertBefore(d.b,to>from?over.nextSibling:over);const fr=A().frames,[m]=fr.splice(from,1);fr.splice(to,0,m);A().i=to;d.moved=true});
+function dropFrame(){const d=pending;if(!d)return;pending=null;clearTimeout(d.timer);if(!d.on)return;
+ if(!d.moved){undoS.pop();redoS=d.redo;A().i=+d.b.dataset.i}frameDrag=d;setTimeout(()=>frameDrag=null,0);refresh();save()}
+addEventListener('pointerup',dropFrame);addEventListener('pointercancel',dropFrame);
+$('frames').addEventListener('touchmove',e=>{if(pending?.on)e.preventDefault()},{passive:false});
+
+/* the bar over the canvas, for selections and the trace photo */
+function context(){const bar=$('ctx'),sl=bar.scrollLeft;bar.textContent='';const add=(t,fn)=>{const b=el('button',t,fn);bar.append(b);return b};
+ if(movingRef&&S.ref){add('Done',()=>{movingRef=false;context()}).className='on';add('Bigger',()=>scaleRef(1.15));add('Smaller',()=>scaleRef(1/1.15))}
+ else if(tool==='select'){
+  if(sel&&!drawing){add('Done',()=>{dropSel();refresh()});add('Copy',()=>{clip={buf:float_?float_.buf.slice():cut(cel(),sel),w:sel.w,h:sel.h};toast('Copied. Go anywhere and tap Paste.');context()})}
+  if(clip&&!drawing)add('Paste',paste);
+  if(sel&&!drawing){add('Duplicate',duplicate);add('Flip ↔',()=>flip(false));add('Flip ↕',()=>flip(true));add('Rotate',rotate);add('Delete',erase)}
+  if(!sel&&!clip)add('Drag on the canvas to select',null).disabled=true}
+ if(tile&&!movingRef)add('Tile off',()=>setTile(false));
+ bar.style.display=bar.children.length?'flex':'none';bar.scrollLeft=sl}
+function refresh(){const a=A();thumbs();render();context();$('name').textContent=S.name+' · '+S.w+'×'+S.h+' ▾';$('anim').textContent=a.name+' ▾';$('speed').textContent=a.fps+' fps';
+ $('layers').textContent=S.layers.length>1?'▤ '+S.layers[S.l].name:'Layers';
+ $('undo').disabled=!undoS.length;$('redo').disabled=!redoS.length;$('del').disabled=a.frames.length===1}
+let pi=0,last=0;
+$('preview').onclick=()=>{$('full').style.display='flex';last=0};$('full').onclick=()=>$('full').style.display='none';
+function tick(t){if(S&&t-last>=1000/A().fps){last=t;const fr=A().frames;pi=(pi+1)%fr.length;const pic=flat(fr[pi]);toCanvas(pic,S.w,S.h,$('preview'));if($('full').style.display==='flex')toCanvas(pic,S.w,S.h,$('big'))}requestAnimationFrame(tick)}
+
+/* ---- touch ---- */
+const stage=$('stage'),pts=new Map();let g=null,dragFrom=null;
+const loc=e=>{const r=stage.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+const px=p=>[Math.floor((p.x-panX)/zoom),Math.floor((p.y-panY)/zoom)];
+const two=()=>{const[a,b]=[...pts.values()];return{d:Math.hypot(a.x-b.x,a.y-b.y)||1,x:(a.x+b.x)/2,y:(a.y+b.y)/2}};
+stage.onpointerdown=e=>{if(e.target.id==='drawbtn'||e.target.closest('#ctx'))return;stage.setPointerCapture(e.pointerId);const p=loc(e);pts.set(e.pointerId,p);
+ if(pts.size===2){if(!held)cancel();const t=two();g={...t,z:zoom,ix:(t.x-panX)/zoom,iy:(t.y-panY)/zoom,time:Date.now(),moved:false}}
+ else if(pts.size===1){g=null;if(useCursor)dragFrom=p;else begin(...px(p))}};
+stage.onpointermove=e=>{if(!pts.has(e.pointerId))return;const p=loc(e);pts.set(e.pointerId,p);
+ if(g){if(pts.size<2)return;const t=two();if(Math.abs(t.d-g.d)>12||Math.hypot(t.x-g.x,t.y-g.y)>12)g.moved=true;
+  if(g.moved){zoom=Math.min(80,Math.max(1,g.z*t.d/g.d));panX=t.x-g.ix*zoom;panY=t.y-g.iy*zoom;render()}return}
+ if(useCursor){if(!dragFrom)return;cur.x=Math.min(S.w-.01,Math.max(0,cur.x+(p.x-dragFrom.x)/zoom));cur.y=Math.min(S.h-.01,Math.max(0,cur.y+(p.y-dragFrom.y)/zoom));dragFrom=p;
+  if(held)move(Math.floor(cur.x),Math.floor(cur.y));render()}
+ else move(...px(p))};
+stage.onpointerup=stage.onpointercancel=e=>{if(!pts.delete(e.pointerId))return;
+ if(g){if(!pts.size){if(!g.moved&&e.type==='pointerup'&&Date.now()-g.time<300&&!held)restore(undoS,redoS);g=null}return}
+ dragFrom=null;if(!useCursor)end()};
+const db_=$('drawbtn');
+db_.onpointerdown=e=>{e.stopPropagation();db_.setPointerCapture(e.pointerId);held=true;db_.classList.add('on');begin(Math.floor(cur.x),Math.floor(cur.y))};
+db_.onpointerup=db_.onpointercancel=e=>{e.stopPropagation();held=false;db_.classList.remove('on');end()};
+
+/* ---- buttons ---- */
+function setTool(t){
+ if(t===tool&&(t==='box'||t==='oval'))filled[t]=!filled[t];
+ tool=t;movingRef=false;if(t!=='select')dropSel();
+ document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===t));
+ for(const[k,n]of[['box','Box'],['oval','Circle']])document.querySelector('[data-tool='+k+']').textContent=filled[k]?n+' (solid)':n;
+ if(S){render();context()}}
+document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{if(!drawing)setTool(b.dataset.tool)});
+const PALETTES=[["Most loved",[["PICO-8","000000 1d2b53 7e2553 008751 ab5236 5f574f c2c3c7 fff1e8 ff004d ffa300 ffec27 00e436 29adff 83769c ff77a8 ffccaa"],["Sweetie 16","1a1c2c 5d275d b13e53 ef7d57 ffcd75 a7f070 38b764 257179 29366f 3b5dc9 41a6f6 73eff7 f4f4f4 94b0c2 566c86 333c57"],["Endesga 32","be4a2f d87644 ead4aa e4a672 b86f50 743f39 3f2832 9e2835 e43b44 f77622 feae34 fee761 63c74d 3e8948 265c42 193c3e 124e89 0095e9 2ce8f5 ffffff c0cbdc 8b9bb4 5a6988 3a4466 262b44 ff0044 181425 68386c b55088 f6757a e8b796 c28569"],["Resurrect 64","2e222f 3e3546 625565 966c6c ab947a 694f62 7f708a 9babb2 c7dcd0 ffffff 6e2727 b33831 ea4f36 f57d4a ae2334 e83b3b fb6b1d f79617 f9c22b 7a3045 9e4539 cd683d e6904e fbb954 4c3e24 676633 a2a947 d5e04b fbff86 165a4c 239063 1ebc73 91db69 cddf6c 313638 374e4a 547e64 92a984 b2ba90 0b5e65 0b8a8f 0eaf9b 30e1b9 8ff8e2 323353 484a77 4d65b4 4d9be6 8fd3ff 45293f 6b3e75 905ea9 a884f3 eaaded 753c54 a24b6f cf657f ed8099 831c5d c32454 f04f78 f68181 fca790 fdcbb0"],["AAP-64","060608 141013 3b1725 73172d b4202a df3e23 fa6a0a f9a31b ffd541 fffc40 d6f264 9cdb43 59c135 14a02e 1a7a3e 24523b 122020 143464 285cc4 249fde 20d6c7 a6fcdb ffffff fef3c0 fad6b8 f5a097 e86a73 bc4a9b 793a80 403353 242234 221c1a 322b28 71413b bb7547 dba463 f4d29c dae0ea b3b9d1 8b93af 6d758d 4a5462 333941 422433 5b3138 8e5252 ba756a e9b5a3 e3e6ff b9bffb 849be4 588dbe 477d85 23674e 328464 5daf8d 92dcba cdf7e2 e4d2aa c7b08b a08662 796755 5a4e44 423934"],["DawnBringer 32","000000 222034 45283c 663931 8f563b df7126 d9a066 eec39a fbf236 99e550 6abe30 37946e 4b692f 524b24 323c39 3f3f74 306082 5b6ee1 639bff 5fcde4 cbdbfc ffffff 9badb7 847e87 696a6a 595652 76428a ac3232 d95763 d77bba 8f974a 8a6f30"]]],["Smaller sets",[["Endesga 16","e4a672 b86f50 743f39 3f2832 9e2835 e53b44 fb922b ffe762 63c64d 327345 193d3f 4f6781 afbfd2 ffffff 2ce8f4 0484d1"],["DawnBringer 16","140c1c 442434 30346d 4e4a4e 854c30 346524 d04648 757161 597dce d27d2c 8595a1 6daa2c d2aa99 6dc2ca dad45e deeed6"],["Bubblegum 16","16171a 7f0622 d62411 ff8426 ffd100 fafdff ff80a4 ff2674 94216a 430067 234975 68aed4 bfff3c 10d275 007899 002859"],["Arne 16","000000 9d9d9d ffffff be2633 e06f8b 493c2b a46422 eb8931 f7e26b 2f484e 44891a a3ce27 1b2632 005784 31a2f2 b2dcef"],["ARQ 16","ffffff ffd19d aeb5bd 4d80c9 054494 511e43 100820 823e2c e93841 f1892d ffe947 ffa9a9 eb6c82 7d3ebf 1e8a4c 5ae150"],["Nyx 8","08141e 0f2a3f 20394f f6d6bd c3a38a 997577 816271 4e495f"],["EN 4","fbf7f3 e5b083 426e5d 20283d"],["Black and white","000000 ffffff"]]],["Big sets",[["Zughy 32","472d3c 5e3643 7a444a a05b53 bf7958 eea160 f4cca1 b6d53c 71aa34 397b44 3c5956 302c2e 5a5353 7d7071 a0938e cfc6b8 dff6f5 8aebf1 28ccdf 3978a8 394778 39314b 564064 8e478c cd6093 ffaeb6 f4b41b f47e1b e6482e a93b3b 827094 4f546b"],["Rosy 42","21181b 3b2027 7d3833 ab5130 cf752b f0b541 ffee83 c8d45d 63ab3f 3b7d4f 2f5753 283540 1b1f21 2b2b45 3a3f5e 4c6885 4fa4b8 92e8c0 f5ffe8 dfe0e8 a3a7c2 686f99 404973 2c354d 14182e 4b1d52 692464 9c2a70 cc2f7b ff5277 ffc2a1 ff8933 e64539 ad2f45 781d4f 4f1d4c 291d2b 3d2936 52333f 8f4d57 bd6a62 ffae70"]]],["Old consoles and computers",[["Game Boy","9bbc0f 8bac0f 306230 0f380f"],["NES","000000 797979 a2a2a2 305182 4192c3 61d3e3 a2fff3 306141 49a269 71e392 a2ffcb 386d00 49aa10 71f341 a2f3a2 386900 51a200 9aeb00 cbf382 495900 8a8a00 ebd320 fff392 794100 c37100 ffa200 ffdba2 a23000 e35100 ff7930 ffcbba b21030 db4161 ff61b2 ffbaeb 9a2079 db41c3 f361ff e3b2ff 6110a2 9241f3 a271ff c3b2ff 2800ba 4141ff 5182ff a2baff 2000b2 4161fb 61a2ff 92d3ff b2b2b2 ebebeb ffffff"],["Commodore 64","000000 ffffff 883932 67b6bd 8b3f96 55a049 40318d bfce72 8b5429 574200 b86962 505050 787878 94e089 7869c4 9f9f9f"],["ZX Spectrum","000000 0000c0 c00000 c000c0 00c000 00c0c0 c0c000 c0c0c0 0000ff ff0000 ff00ff 00ff00 00ffff ffff00 ffffff"],["CGA","000000 0000aa 00aa00 00aaaa aa0000 aa00aa aa5500 aaaaaa 555555 5555ff 55ff55 55ffff ff5555 ff55ff ffff55 ffffff"]]]];
+const presetColors=n=>{for(const[,l]of PALETTES)for(const[name,c]of l)if(name===n)return c.split(' ').map(x=>'#'+x);return null};
+const shown=()=>presetColors(data.pal)||data.palette;
+function usePalette(n){data.pal=n;const c=shown();if(c.length&&!c.includes(color))color=c[0];if(tool==='erase'||tool==='pick')setTool('pen');close();palette();$('palette').scrollLeft=0;save()}
+function palettes(){
+ const card=(name,cols,key)=>{const b=el('button','',()=>usePalette(key));b.className='pal'+((data.pal||null)===key?' on':'');const strip=el('span');strip.className='strip';
+  for(const c of cols){const i=el('i');i.style.background=c;strip.append(i)}b.append(el('span',name+' · '+cols.length),strip);return b};
+ const kids=[card('My colors',data.palette,null)];
+ for(const[g,l]of PALETTES){kids.push(el('h3',g));for(const[n]of l)kids.push(card(n,presetColors(n),n))}
+ if(!data.pal&&data.palette.length>1&&data.palette.includes(color)){const d=el('button','Remove current color from My colors',()=>{data.palette.splice(data.palette.indexOf(color),1);color=data.palette[0];palette();save();palettes()}),sw=el('span');sw.className='chip';sw.style.background=color;d.append(' ',sw);kids.splice(1,0,d)}
+ sheet('Color palettes',...kids);$('panel').scrollTop=0}
+function setColor(c){color=c;if(!data.palette.includes(c)){data.palette.push(c);save()}palette()}
+function palette(){const p=$('palette'),sl=p.scrollLeft;p.textContent='';
+ const inp=document.createElement('input');inp.type='color';inp.id='picker';inp.value=color;inp.setAttribute('aria-label','New color');inp.onchange=()=>{setColor(inp.value);if(tool==='erase'||tool==='pick')setTool('pen')};p.append(inp);
+ const more=el('button','Palettes',palettes);more.id='palbtn';p.append(more);more.style.left=(inp.offsetWidth+6)+'px';
+ shown().forEach(c=>{const b=document.createElement('button');b.className='sw'+(c===color?' on':'');b.style.background=c;b.setAttribute('aria-label',c);b.onclick=()=>{color=c;if(tool==='erase'||tool==='pick')setTool('pen');palette()};p.append(b)});p.scrollLeft=sl}
+const emptyFrame=()=>S.layers.map(()=>blank(S.w,S.h));
+$('add').onclick=()=>edit(()=>{const a=A();a.frames.splice(++a.i,0,emptyFrame())});
+$('dup').onclick=()=>edit(()=>{const a=A(),c=frame().slice();a.frames.splice(++a.i,0,c)});
+$('del').onclick=()=>edit(()=>{const a=A();a.frames.splice(a.i,1);a.i=Math.min(a.i,a.frames.length-1)});
+$('undo').onclick=()=>restore(undoS,redoS);$('redo').onclick=()=>restore(redoS,undoS);
+$('onion').onclick=()=>{onion=!onion;$('onion').classList.toggle('on',onion);render()};
+$('cursor').onclick=()=>{useCursor=!useCursor;cur={x:S.w/2,y:S.h/2};$('cursor').classList.toggle('on',useCursor);$('drawbtn').style.display=useCursor?'block':'none';render()};
+$('fit').onclick=()=>fit();
+$('mirror').onclick=()=>{if(drawing)return;mirror=(mirror+1)%4;const b=$('mirror');b.textContent=['Mirror','Mirror ↔','Mirror ↕','Mirror ✚'][mirror];b.classList.toggle('on',mirror>0);render()};
+$('speed').onclick=()=>{const r=el('input'),out=el('p',A().fps+' frames per second');r.type='range';r.min=1;r.max=24;r.value=A().fps;r.style.padding=0;r.setAttribute('aria-label','Speed');
+ r.oninput=()=>{A().fps=+r.value;out.textContent=r.value+' frames per second';$('speed').textContent=r.value+' fps';save()};
+ sheet('Speed of '+A().name,out,r)};
+
+/* ---- sheets ---- */
+function toast(m,ms=2500){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t.t);t.t=setTimeout(()=>t.style.display='none',ms)}
+const el=(tag,text,click)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(click)e.onclick=click;return e};
+function sheet(title,...kids){const p=$('panel');p.textContent='';p.append(el('h2',title),...kids,el('button','Close',close));$('sheet').style.display='flex'}
+function close(){$('sheet').style.display='none'}
+$('sheet').onclick=e=>e.target.id==='sheet'&&close();
+const clean=s=>(s||'').trim().toLowerCase().replace(/[^a-z0-9_-]+/g,'_').slice(0,40)||'sprite';
+function unique(n,skip,list=data.sprites){let out=n,k=2;while(list.some(s=>s!==skip&&s.name===out))out=n+'_'+k++;return out}
+function use(i){data.cur=i;S=data.sprites[i];undoS=[];redoS=[];dropSel();movingRef=false;cur={x:S.w/2,y:S.h/2};pi=0;refresh();fit();save()}
+
+const SIZES=[8,16,24,32,48,64,96,128];
+function sizeSelect(label,v){const s=el('select');s.setAttribute('aria-label',label);[...new Set([...SIZES,v])].sort((a,b)=>a-b).forEach(n=>{const o=el('option',label+': '+n+' pixels');o.value=n;s.append(o)});s.value=v;return s}
+function textInput(value,label){const n=el('input');n.value=value;n.placeholder=label;n.setAttribute('aria-label',label);return n}
+const row=(...kids)=>{const d=el('div');d.className='lrow';d.append(...kids);return d};
+function sure(text,again,fn){let armed=false;const b=el('button',text,()=>{if(!armed){armed=true;b.textContent=again;return}fn()});return b}
+
+$('new').onclick=()=>{const n=textInput('','Name, like hero'),w=sizeSelect('Width',8),h=sizeSelect('Height',8);
+ sheet('New sprite',n,w,h,el('button','Create',()=>{data.sprites.push(makeSprite(unique(clean(n.value)),+w.value,+h.value));close();use(data.sprites.length-1)}),
+  el('button','Import a picture or sprite sheet',()=>$('importfile').click()))};
+
+/* keeps the art in the middle; whatever no longer fits is cut off (Undo brings it back) */
+function resize(w,h){edit(()=>{const dx=Math.floor((w-S.w)/2),dy=Math.floor((h-S.h)/2),done=new Map();
+ const move=c=>{let out=done.get(c);if(out)return out;out=blank(w,h);for(let y=0;y<S.h;y++)for(let x=0;x<S.w;x++){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<w&&Y<h)out.set(c.subarray((y*S.w+x)*4,(y*S.w+x)*4+4),(Y*w+X)*4)}done.set(c,out);return out};
+ for(const a of S.anims)a.frames=a.frames.map(f=>f.map(move));
+ if(S.ref){S.ref.x+=dx;S.ref.y+=dy}S.w=w;S.h=h});cur={x:w/2,y:h/2};fit()}
+
+$('name').onclick=()=>{const list=el('div');list.id='list';
+ data.sprites.forEach((s,i)=>{const b=el('button','',()=>{close();use(i)});if(s===S)b.className='on';b.append(toCanvas(flat(s.anims[0].frames[0],s),s.w,s.h),el('span',s.name+' ('+s.anims.length+(s.anims.length===1?' animation)':' animations)')));list.append(b)});
+ const n=textInput(S.name,'Sprite name'),w=sizeSelect('Width',S.w),h=sizeSelect('Height',S.h);
+ sheet('My sprites',list,n,el('button','Rename current',()=>{S.name=unique(clean(n.value),S);refresh();save();close()}),
+  el('p','Canvas size of '+S.name+'. Art outside a smaller canvas is cut off.'),w,h,el('button','Resize canvas',()=>{close();resize(+w.value,+h.value)}),
+  sure('Delete this sprite','Tap again to delete '+S.name+' for good',()=>{data.sprites.splice(data.cur,1);if(!data.sprites.length)data.sprites.push(makeSprite('sprite',8,8));close();use(0)}))};
+
+function animSheet(){const list=el('div');list.id='list';
+ S.anims.forEach((a,i)=>{const b=el('button','',()=>{S.a=i;dropSel();pi=0;refresh();save();close()});if(i===S.a)b.className='on';b.append(toCanvas(flat(a.frames[0]),S.w,S.h),el('span',a.name+' ('+a.frames.length+(a.frames.length===1?' frame)':' frames)')));list.append(b)});
+ const n=textInput('','Name, like walk'),named=(skip)=>unique(clean(n.value||'anim'),skip,S.anims);
+ const add=frames=>{edit(()=>{S.anims.push(makeAnim(named(),frames));S.a=S.anims.length-1});pi=0;close()};
+ const kids=[list,n,row(el('button','New empty',()=>add([emptyFrame()])),el('button','Copy current',()=>add(A().frames.slice()))),
+  el('button','Rename current',()=>{if(!n.value.trim())return toast('Type a name first');edit(()=>{A().name=named(A())});close()})];
+ if(S.anims.length>1)kids.push(sure('Delete '+A().name,'Tap again to delete it',()=>{edit(()=>{S.anims.splice(S.a,1);S.a=0});pi=0;close()}));
+ sheet('Animations of '+S.name,...kids)}
+$('anim').onclick=()=>{if(!drawing)animSheet()};
+
+/* layers belong to the sprite, so every change here reaches every frame of every animation */
+const everyFrame=fn=>{for(const a of S.anims)a.frames=a.frames.map(f=>{const g=f.slice();fn(g);return g})};
+function layerSheet(){const L=S.layers[S.l],kids=[],again=fn=>{edit(fn);layerSheet()};
+ S.layers.slice().reverse().forEach(l=>{const i=S.layers.indexOf(l);
+  const pick=el('button',l.name,()=>{S.l=i;dropSel();refresh();save();layerSheet()});pick.className=i===S.l?'name on':'name';
+  const eye=el('button',l.hide?'Hidden':'Shown',()=>again(()=>{S.layers[i].hide=!l.hide}));if(l.hide)eye.className='on';
+  const lock=el('button',l.lock?'Locked':'Unlocked',()=>again(()=>{S.layers[i].lock=!l.lock}));if(l.lock)lock.className='on';
+  kids.push(row(pick,eye,lock))});
+ const n=textInput('','Layer name'),named=skip=>unique(clean(n.value||'layer'),skip,S.layers);
+ kids.push(el('p','Top of the list is in front. You draw on the highlighted layer.'),n,
+  row(el('button','New layer',()=>{if(S.layers.length>=8)return toast('8 layers is the most');again(()=>{const name=named();S.layers.splice(S.l+1,0,{name});const b=blank(S.w,S.h);everyFrame(f=>f.splice(S.l+1,0,b));S.l++})}),
+   el('button','Rename',()=>{if(!n.value.trim())return toast('Type a name first');again(()=>{S.layers[S.l].name=named(S.layers[S.l])})})));
+ const swap=d=>{const i=S.l,j=i+d;if(j<0||j>=S.layers.length)return;again(()=>{const t=a=>{[a[i],a[j]]=[a[j],a[i]]};t(S.layers);everyFrame(t);S.l=j})};
+ if(S.layers.length>1){kids.push(row(el('button','Move up',()=>swap(1)),el('button','Move down',()=>swap(-1))));
+  const down=()=>{if(!S.l)return toast('This is already the bottom layer');if(S.layers[S.l-1].lock||S.layers[S.l-1].hide)return toast('Show and unlock the layer below first');
+   again(()=>{const i=S.l;everyFrame(f=>{const u=f[i-1].slice(),t=f[i];for(let p=0;p<t.length;p+=4)if(t[p+3])u.set(t.subarray(p,p+4),p);f.splice(i-1,2,u)});S.layers.splice(i,1);S.l=i-1})};
+  kids.push(row(el('button','Merge down',down),sure('Delete layer','Tap again',()=>again(()=>{const i=S.l;everyFrame(f=>f.splice(i,1));S.layers.splice(i,1);S.l=Math.max(0,i-1)}))))}
+ kids.push(el('p','Photo to trace over (a guide only, never exported)'),el('button',S.ref?'Change photo':'Add a photo',()=>$('photofile').click()));
+ if(S.ref){const see=el('input');see.type='range';see.min=10;see.max=100;see.value=Math.round(S.ref.op*100);see.setAttribute('aria-label','Photo strength');see.style.padding=0;see.oninput=()=>{S.ref.op=see.value/100;render();save()};
+  kids.push(see,row(el('button','Move or resize',()=>{close();movingRef=true;dropSel();render();context()}),el('button','Remove photo',()=>{delete S.ref;movingRef=false;refresh();save();close()})))}
+ sheet('Layers',...kids)}
+$('layers').onclick=()=>{if(drawing)return;movingRef=false;context();layerSheet()};
+
+/* ---- export: through Claude when inside Claude, else the phone's share sheet ---- */
+let downloads=null;const inClaude=!!window.claude?.use,dlReady=inClaude?claude.use('downloads').then(d=>downloads=d).catch(()=>{}):Promise.resolve();
+async function give(filename,blob){
+ if(!blob){toast('Too big to save. Pick a smaller size.',4000);return}
+ if(inClaude){await dlReady;
+  if(!downloads){toast('Saving files is not available in this view.',4000);return}
+  try{await downloads.save({filename,data:blob});toast('Saved '+filename)}
+  catch(e){toast(e.code==='declined'?'Not saved':'Could not save: '+(e.code||e.message),4000)}return}
+ /* the share sheet only opens straight from a tap, so ask for one more once the file is ready */
+ const file=new File([blob],filename,{type:blob.type||'application/octet-stream'});
+ const link=()=>{const a=el('a');a.href=URL.createObjectURL(file);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
+ sheet('Ready: '+filename,el('button','Save or share',async()=>{
+  if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]})}catch(e){if(e.name==='AbortError')return;link()}}else link();close()}),
+  el('p','To keep it on your phone, choose "Save to Files".'))}
+function scaled(src,k){const c=document.createElement('canvas');c.width=src.width*k;c.height=src.height*k;const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(src,0,0,c.width,c.height);return c}
+function sheetCanvas(s,a){const c=document.createElement('canvas');c.width=s.w*a.frames.length;c.height=s.h;const x=c.getContext('2d');a.frames.forEach((f,i)=>x.drawImage(toCanvas(flat(f,s),s.w,s.h),i*s.w,0));return c}
+/* "hero" for a single animation, "hero_walk" when there are more */
+const fileName=(s,a)=>s.anims.length===1&&a.name==='main'?s.name:s.name+'_'+a.name;
+const png=c=>new Promise(r=>c.width*c.height>16e6?r(null):c.toBlob(r,'image/png'));
+
+function gif(s,a_,k){
+ const W=s.w*k,H=s.h*k,pal=[[0,0,0]],map=new Map(),out=[];
+ const index=(r,g,b)=>{const key=r<<16|g<<8|b;let i=map.get(key);if(i!==undefined)return i;
+  if(pal.length<256){i=pal.length;pal.push([r,g,b])}else{let best=1e9;for(let j=1;j<256;j++){const q=pal[j],d=(q[0]-r)**2+(q[1]-g)**2+(q[2]-b)**2;if(d<best){best=d;i=j}}}
+  map.set(key,i);return i};
+ const frames=a_.frames.map(t=>{const f=flat(t,s),a=new Uint8Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const p=(Math.floor(y/k)*s.w+Math.floor(x/k))*4;a[y*W+x]=f[p+3]?index(f[p],f[p+1],f[p+2]):0}return a});
+ const byte=(...b)=>out.push(...b),word=n=>byte(n&255,n>>8&255),str=t=>[...t].forEach(c=>byte(c.charCodeAt(0)));
+ str('GIF89a');word(W);word(H);byte(0xf7,0,0);for(let i=0;i<256;i++)byte(...(pal[i]||[0,0,0]));
+ byte(0x21,0xff,11);str('NETSCAPE2.0');byte(3,1,0,0,0);
+ for(const a of frames){
+  byte(0x21,0xf9,4,9);word(Math.max(2,Math.round(100/a_.fps)));byte(0,0);
+  byte(0x2c);word(0);word(0);word(W);word(H);byte(0,8);
+  const data=[];let bits=0,n=0,size=9,next=258,dict=new Map();
+  const emit=c=>{bits|=c<<n;n+=size;while(n>=8){data.push(bits&255);bits>>>=8;n-=8}};
+  emit(256);let pre=a[0];
+  for(let i=1;i<a.length;i++){const key=pre<<8|a[i],f=dict.get(key);
+   if(f!==undefined){pre=f;continue}
+   emit(pre);pre=a[i];
+   if(next===4096){emit(256);size=9;next=258;dict=new Map()}else{if(next>=1<<size)size++;dict.set(key,next++)}}
+  emit(pre);emit(257);if(n)data.push(bits&255);
+  for(let i=0;i<data.length;i+=255){const part=data.slice(i,i+255);byte(part.length);for(const v of part)out.push(v)}
+  byte(0)}
+ byte(0x3b);return new Blob([new Uint8Array(out)],{type:'image/gif'})}
+
+const crcT=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0});
+const crc=a=>{let c=~0;for(const b of a)c=crcT[(c^b)&255]^(c>>>8);return ~c>>>0};
+function zip(files){const parts=[],dir=[];let off=0;const enc=new TextEncoder();
+ const rec=vals=>{const a=[];for(const[v,n]of vals)for(let i=0;i<n;i++)a.push(v>>>8*i&255);return new Uint8Array(a)};
+ for(const[name,d]of files){const nm=enc.encode(name),common=[[20,2],[0,2],[0,2],[0,2],[33,2],[crc(d),4],[d.length,4],[d.length,4],[nm.length,2],[0,2]];
+  const head=rec([[0x04034b50,4],...common]);parts.push(head,nm,d);
+  dir.push(rec([[0x02014b50,4],[20,2],...common,[0,2],[0,2],[0,2],[0,4],[off,4]]),nm);off+=head.length+nm.length+d.length}
+ const len=dir.reduce((a,b)=>a+b.length,0);
+ return new Blob([...parts,...dir,rec([[0x06054b50,4],[0,4],[files.length,2],[files.length,2],[len,4],[off,4],[0,2]])],{type:'application/zip'})}
+
+async function zipAll(){const files=[],enc=new TextEncoder(),bytes=async c=>{const b=await png(c);if(!b){toast('An animation is too long for the ZIP.',4000);throw new Error('too big')}return new Uint8Array(await b.arrayBuffer())},used=[];let atlas='';
+ for(const s of data.sprites)for(const a of s.anims){const name=unique(fileName(s,a),null,used);used.push({name});let imgs='';
+  for(let i=0;i<a.frames.length;i++){const p='art/'+name+'/'+name+'_'+String(i+1).padStart(2,'0')+'.png';files.push([p,await bytes(toCanvas(flat(a.frames[i],s),s.w,s.h))]);imgs+='  images {\n    image: "/'+p+'"\n  }\n'}
+  files.push(['art/sheets/'+name+'_sheet.png',await bytes(sheetCanvas(s,a))]);
+  atlas+='animations {\n  id: "'+name+'"\n'+imgs+'  playback: PLAYBACK_LOOP_FORWARD\n  fps: '+a.fps+'\n}\n'}
+ files.push(['art/art.atlas',enc.encode(atlas)]);return zip(files)}
+
+const b64=a=>{let s='';for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode(...a.subarray(i,i+8192));return btoa(s)};
+const backup=()=>JSON.stringify({app:'pixelgames',v:2,palette:data.palette,sprites:data.sprites.map(s=>({name:s.name,w:s.w,h:s.h,layers:s.layers,ref:s.ref,anims:s.anims.map(a=>({name:a.name,fps:a.fps,frames:a.frames.map(f=>f.map(b64))}))}))});
+function readBackup(j){if(j.app!=='pixelgames')throw 0;
+ const list=j.sprites.map(s=>{const w=+s.w,h=+s.h;if(!(w>0&&w<=256&&h>0&&h<=256))throw 0;
+  const pic=t=>{const a=Uint8ClampedArray.from(atob(t),c=>c.charCodeAt(0));if(a.length!==w*h*4)throw 0;return a},fps=v=>Math.min(24,Math.max(1,+v||8));
+  /* first-version backups had frames straight on the sprite */
+  const src=s.anims||[{name:'main',fps:s.fps,frames:(s.frames||[]).map(t=>[t])}],layers=(s.layers||[{name:'main'}]).slice(0,8).map(l=>({name:clean(l.name),hide:!!l.hide,lock:!!l.lock}));
+  const anims=src.map(a=>{if(!a.frames.length)throw 0;return{name:clean(a.name),fps:fps(a.fps),i:0,frames:a.frames.map(f=>{if(f.length!==layers.length)throw 0;return f.map(pic)})}});
+  if(!anims.length||!layers.length)throw 0;const ref=cleanRef(s.ref);
+  return{name:clean(s.name),w,h,a:0,l:0,layers,anims,...(ref?{ref}:{})}});
+ if(!list.length)throw 0;return list}
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{const j=JSON.parse(await f.text()),add=readBackup(j);
+  const first=data.sprites.length;for(const s of add){s.name=unique(s.name);data.sprites.push(s)}
+  for(const c of j.palette||[])if(/^#[0-9a-f]{6}$/i.test(c)&&!data.palette.includes(c))data.palette.push(c);
+  close();palette();use(first);toast('Backup added to your sprites')}
+ catch(err){toast('That file is not a backup from this app.',4000)}};
+
+$('export').onclick=()=>{const k=el('select');k.setAttribute('aria-label','Size');[1,4,8].forEach(v=>{const o=el('option','Size ×'+v);o.value=v;k.append(o)});const a=A(),name=fileName(S,a);
+ sheet('Export '+name,k,
+  el('button','This frame (PNG)',async()=>give(name+'_'+(a.i+1)+'.png',await png(scaled(toCanvas(flat(frame())),+k.value)))),
+  el('button','Sprite sheet (PNG)',async()=>give(name+'_sheet.png',await png(scaled(sheetCanvas(S,a),+k.value)))),
+  el('button','Animation (GIF)',()=>give(name+'.gif',gif(S,a,+k.value))),
+  el('button','All sprites + Defold atlas (ZIP)',async()=>give('art.zip',await zipAll())),
+  el('p','The ZIP is always size ×1. Unzip it so the "art" folder sits at the top of your Defold project.'),
+  el('button','Back up everything',()=>give('pixel_backup.json',new Blob([backup()]))),
+  el('button','Restore a backup',()=>$('file').click()))};
+
+/* ---- tile preview, color swap, outline ---- */
+let tile=false;
+const wrap=(v,n)=>((v%n)+n)%n;
+const near=(x,y)=>x>=-S.w&&y>=-S.h&&x<2*S.w&&y<2*S.h;
+function setTile(on){tile=on;$('more').classList.toggle('on',on);context();fit()}
+const hex=(c,p)=>'#'+[0,1,2].map(k=>c[p+k].toString(16).padStart(2,'0')).join('');
+/* change every picture once, so frames that share a picture still share it */
+function eachCel(s,layerOk,fn){const done=new Map();for(const a of s.anims)a.frames=a.frames.map(f=>f.map((c,l)=>{if(!layerOk(l))return c;if(!done.has(c))done.set(c,fn(c));return done.get(c)}))}
+function usedColors(){const n=new Map(),seen=new Set();for(const a of S.anims)for(const f of a.frames)for(const c of f){if(seen.has(c))continue;seen.add(c);for(let p=0;p<c.length;p+=4)if(c[p+3]){const k=hex(c,p);n.set(k,(n.get(k)||0)+1)}}
+ return[...n].sort((a,b)=>b[1]-a[1]).map(x=>x[0])}
+function swapColor(from,to,copy){if(copy){const s={...S,name:unique(S.name+'_recolor'),layers:S.layers.map(l=>({...l})),anims:S.anims.map(a=>({...a,frames:a.frames.slice()}))};if(S.ref)s.ref={...S.ref};data.sprites.push(s);use(data.sprites.length-1)}
+ const v=rgb(to);if(S.layers.every(l=>l.lock))return toast('Unlock a layer first',3000);edit(()=>eachCel(S,l=>!S.layers[l].lock,c=>{const out=c.slice();for(let p=0;p<c.length;p+=4)if(c[p+3]&&hex(c,p)===from)out.set(v,p);return out}))}
+function swapSheet(){const used=usedColors();if(!used.length)return toast('Draw something first');let from=used[0],to=color;
+ const grid=(colors,get,set)=>{const d=el('div');d.className='grid';const paint=()=>[...d.children].forEach(b=>b.classList.toggle('on',b.dataset.c===get()));
+  for(const c of colors){const b=el('button','',()=>{set(c);paint()});b.className='sw';b.dataset.c=c;b.style.background=c;b.setAttribute('aria-label',c);d.append(b)}paint();return d};
+ const targets=[...new Set([color,...shown()])];
+ sheet('Swap a color',el('p','Replace this color'),grid(used.slice(0,64),()=>from,c=>from=c),el('p','With this one'),grid(targets,()=>to,c=>to=c),
+  el('button','Swap in every frame',()=>{close();swapColor(from,to,false)}),el('button','Make a recolored copy',()=>{close();swapColor(from,to,true)}))}
+function addOutline(all,corners){if(blocked())return;const w=S.w,h=S.h,v=[...rgb(color),255],near4=[[1,0],[-1,0],[0,1],[0,-1]],dirs=corners?[...near4,[1,1],[1,-1],[-1,1],[-1,-1]]:near4;let added=0,edge=false;
+ const line_=c=>{const out=c.slice();for(let y=0;y<h;y++)for(let x=0;x<w;x++){const p=(y*w+x)*4;if(c[p+3]){if(!x||!y||x===w-1||y===h-1)edge=true;continue}
+   if(dirs.some(([dx,dy])=>{const X=x+dx,Y=y+dy;return X>=0&&Y>=0&&X<w&&Y<h&&c[(Y*w+X)*4+3]})){out.set(v,p);added++}}return out};
+ edit(()=>{if(all){const done=new Map(),a=A();a.frames=a.frames.map(f=>{const g=f.slice(),c=f[S.l];if(!done.has(c))done.set(c,line_(c));g[S.l]=done.get(c);return g})}else{const c=line_(cel());editCel().set(c)}});
+ if(!added){undoS.pop();refresh();toast('Nothing to outline on this layer',3000)}else if(edge)toast('Art touches the edge. Make the canvas bigger for a full outline.',4000)}
+function outlineSheet(){const who=el('select'),how=el('select');who.setAttribute('aria-label','Frames');how.setAttribute('aria-label','Corners');
+ for(const[s,list]of[[who,['This frame','All frames in this animation']],[how,['Thin corners','Square corners']]])list.forEach((t,i)=>{const o=el('option',t);o.value=i;s.append(o)});
+ const sw=el('span');sw.className='chip';sw.style.background=color;const p=el('p','Uses your current color ');p.append(sw);
+ sheet('Outline',p,who,how,el('button','Add outline',()=>{close();addOutline(who.value==='1',how.value==='1')}))}
+function moreSheet(){sheet('More',el('button','Tile preview: '+(tile?'On':'Off'),()=>{close();setTile(!tile)}),el('p','Repeats your art so you can see where the edges meet.'),
+ el('button','Swap a color',swapSheet),el('button','Outline',outlineSheet),el('button','Import a picture or sprite sheet',()=>$('importfile').click()))}
+$('more').onclick=()=>{if(!drawing)moreSheet()};
+
+/* ---- import: a picture or a sheet becomes a new sprite ---- */
+/* pictures saved at x4 or x8 are shrunk back to one pixel per block */
+function blockSize(px,w,h){const u=new Uint32Array(px.buffer);for(let k=Math.min(16,w,h);k>3;k--){if(w%k||h%k)continue;let ok=true;
+  for(let y=0;y<h&&ok;y++)for(let x=0;x<w;x++)if(u[y*w+x]!==u[(y-y%k)*w+x-x%k]){ok=false;break}if(ok)return k}return 1}
+function readPicture(img){const c=document.createElement('canvas');let w=img.naturalWidth,h=img.naturalHeight;const fitK=Math.min(1,4096/Math.max(w,h));w=Math.max(1,Math.round(w*fitK));h=Math.max(1,Math.round(h*fitK));
+ c.width=w;c.height=h;const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(img,0,0,w,h);let px=x.getImageData(0,0,w,h).data;
+ const k=blockSize(px,w,h);if(k>1){const out=blank(w/k,h/k);for(let Y=0;Y<h/k;Y++)for(let X=0;X<w/k;X++){const q=(Y*k*w+X*k)*4;out.set(px.subarray(q,q+4),(Y*w/k+X)*4)}px=out;w/=k;h/=k}
+ return{px,w,h}}
+function slice(pic,cols,rows,max,clear){const fw=Math.floor(pic.w/cols),fh=Math.floor(pic.h/rows);if(fw<1||fh<1)return null;
+ const k=Math.min(1,max/Math.max(fw,fh)),w=Math.max(1,Math.round(fw*k)),h=Math.max(1,Math.round(fh*k)),bg=pic.px.slice(0,4),frames=[];
+ for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const out=blank(w,h);let any=false;for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const X=c*fw+Math.floor((x+.5)*fw/w),Y=r*fh+Math.floor((y+.5)*fh/h),q=(Y*pic.w+X)*4,p=pic.px;
+    if(p[q+3]<128||(clear&&bg[3]&&Math.abs(p[q]-bg[0])+Math.abs(p[q+1]-bg[1])+Math.abs(p[q+2]-bg[2])<24))continue;
+    out.set([p[q],p[q+1],p[q+2],255],(y*w+x)*4);any=true}
+  frames.push({out,any})}
+ while(frames.length>1&&!frames[frames.length-1].any)frames.pop();
+ return{w,h,frames:frames.map(f=>f.out)}}
+function importSheet(pic,name){
+ const num=(label,v)=>{const i=el('input');i.type='number';i.min=1;i.max=64;i.value=v;i.inputMode='numeric';i.setAttribute('aria-label',label);const l=el('label',label);l.append(i);return[l,i]};
+ const wide=pic.w%pic.h===0&&pic.w/pic.h<=64?pic.w/pic.h:1;
+ const[lc,cols]=num('Frames across',wide),[lr,rows]=num('Frames down',1),n=textInput(name,'Name');
+ const big=el('select');big.setAttribute('aria-label','Biggest side');for(const v of[128,96,64,48,32,24,16]){const o=el('option','Shrink frames to at most '+v+' pixels');o.value=v;big.append(o)}
+ let clear=false;const bg=el('button','Remove background color: Off',()=>{clear=!clear;bg.textContent='Remove background color: '+(clear?'On':'Off');show()});
+ const view_=el('canvas');view_.className='look';const info=el('p','');let cut_=null;
+ function show(){cut_=slice(pic,Math.min(64,Math.max(1,cols.value|0)),Math.min(64,Math.max(1,rows.value|0)),+big.value,clear);
+  if(!cut_){info.textContent='Too many frames for this picture.';return}
+  info.textContent=cut_.frames.length+(cut_.frames.length===1?' frame':' frames')+', '+cut_.w+'×'+cut_.h+' pixels. First frame:';toCanvas(cut_.frames[0],cut_.w,cut_.h,view_)}
+ cols.oninput=rows.oninput=big.onchange=show;show();
+ sheet('Import',lc,lr,big,bg,info,view_,n,el('button','Create sprite',()=>{if(!cut_)return;
+  const s=makeSprite(unique(clean(n.value)),cut_.w,cut_.h);s.anims[0].frames=cut_.frames.map(f=>[f]);data.sprites.push(s);close();use(data.sprites.length-1)}))}
+$('importfile').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;const url=URL.createObjectURL(file),i=new Image();
+ try{await new Promise((ok,no)=>{i.onload=ok;i.onerror=no;i.src=url});importSheet(readPicture(i),clean(file.name.replace(/\.[^.]*$/,'')))}
+ catch(err){toast('Could not open that picture',4000)}
+ finally{URL.revokeObjectURL(url)}};
+
+/* ---- start ---- */
+(async()=>{
+ try{db=await openDB();data=await load('data2')||await load('data')}catch(e){db=null}
+ if(!data||!data.sprites?.length)data={sprites:[makeSprite('hero',8,8)],cur:0,palette:COLORS.slice()};
+ data.sprites=data.sprites.map(upgrade);
+ palette();use(Math.min(data.cur||0,data.sprites.length-1));
+ new ResizeObserver(()=>fit()).observe(stage);requestAnimationFrame(tick);
+ if(!db)noSave();
+})();
+</script><script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js')</script></body></html>
