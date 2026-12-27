@@ -1,5 +1,5 @@
 /* newest version when online, saved copy when offline */
-const CACHE='px-72607f17',FILES=['./','index.html','manifest.webmanifest','icon-180.png','icon-512.png'];
+const CACHE='px-9a7058c3',FILES=['./','index.html','manifest.webmanifest','icon-180.png','icon-512.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('px-')&&n!==CACHE).map(n=>caches.delete(n)))).then(()=>clients.claim())));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;
